@@ -26,7 +26,7 @@ const tr = (key) => {
 // [id, name, icon, category, rare]
 const out = [];
 for (const i of items) {
-  const name = tr(i.Name);
+  const name = tr(i.Name) || i.Name || "";
   if (!name || !i.Icon) continue;
   out.push([String(i.Id), name, i.Icon, i.Category || i.Type || "", i.Rare || ""]);
 }
