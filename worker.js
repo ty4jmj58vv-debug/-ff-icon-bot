@@ -5,6 +5,7 @@
 // Секреты: BOT_TOKEN, WEBHOOK_SECRET.
 // Подключить бота и меню команд: открыть /setwebhook?key=WEBHOOK_SECRET
 import rows from "./items.json";
+import extraRows from "./extras.json"; // записи без иконки/названия
 
 const CDN_URL = "https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/";
 const PAGE = 10; // предметов на странице
@@ -15,6 +16,9 @@ const items = rows.map(([id, name, icon, type, rare]) => ({
   id, name, icon, type: type || "Other", rare,
   _name: name.toLowerCase(),
   _icon: icon.toLowerCase(),
+}));
+const extras = extraRows.map(([id, name, cat, type, rare]) => ({
+  id, name, cat, type, rare, _name: name.toLowerCase(),
 }));
 const byId = new Map(items.map((i) => [i.id, i]));
 
@@ -83,6 +87,27 @@ async function sendItem(env, chat, it) {
   const caption = `${it.name}\nID: ${it.id}\nIcon: ${it.icon}\n${it.type} · ${it.rare}`;
   const res = await tg(env, "sendDocument", { chat_id: chat, document: url, caption });
   if (!res.ok) await send(env, chat, `${caption}\n(иконки в базе нет)`);
+}
+
+// Записи без иконки: ищем по ID и по названию, если оно есть
+function searchExtras(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return [];
+  if (/^\d+$/.test(q)) return extras.filter((e) => e.id === q);
+  return extras.filter((e) => e._name && e._name.includes(q));
+}
+
+const extraInfo = (e) =>
+  `${e.name || "(без названия)"}\nID: ${e.id}\nКатегория: ${e.cat || "-"} · Тип: ${e.type} · ${e.rare}`;
+
+async function sendExtra(env, chat, e) {
+  // картинка по ID на CDN иногда есть, даже если иконки нет в данных
+  const res = await tg(env, "sendDocument", {
+    chat_id: chat,
+    document: `${CDN_URL}${e.id}.png`,
+    caption: extraInfo(e),
+  });
+  if (!res.ok) await send(env, chat, `${extraInfo(e)}\nПредмет есть в базе, но без иконки.`);
 }
 
 // ─── Меню категорий ───────────────────────────────────────────────────────────
@@ -155,6 +180,12 @@ async function onText(msg, env) {
   const query = text.replace(/\s+/g, " ").slice(0, 200);
   const found = search(query, pool);
   if (!found.length) {
+    const ex = pool === items ? searchExtras(query) : [];
+    if (ex.length === 1) return sendExtra(env, chat, ex[0]);
+    if (ex.length > 1) {
+      const list = ex.slice(0, PAGE).map((e) => `• ${e.id}: ${e.name}`).join("\n");
+      return send(env, chat, `Без иконки найдено ${ex.length}:\n${list}`);
+    }
     return send(env, chat, `Ничего не найдено${scope}.`, { inline_keyboard: [CATS_BTN] });
   }
   if (found.length === 1) return sendItem(env, chat, found[0]);
