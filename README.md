@@ -7,3 +7,7 @@ Icon ID или английскому названию.
 Иконки: [ShahGCreator/icon](https://github.com/ShahGCreator/icon).
 
 `items.json` обновляется автоматически раз в неделю (Actions → Update data → Run workflow, чтобы обновить вручную).
+
+
+
+Мяу
